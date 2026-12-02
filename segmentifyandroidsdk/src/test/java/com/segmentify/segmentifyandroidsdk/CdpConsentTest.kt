@@ -89,6 +89,19 @@ class CdpConsentTest {
     }
 
     @Test
+    fun tagListsAreCopiedFromTheCaller() {
+        val tags = mutableListOf("VIP")
+        val tagsRemove = mutableListOf("Churn risk")
+
+        val result = CdpConsent.withConsentDefaults(CdpEventsPayload(tags = tags, tagsRemove = tagsRemove))
+        tags.add("Newsletter")
+        tagsRemove.clear()
+
+        assertEquals(listOf("VIP"), result?.tags)
+        assertEquals(listOf("Churn risk"), result?.tagsRemove)
+    }
+
+    @Test
     fun payloadWithOnlyEmptyTagListsReturnsNull() {
         assertNull(CdpConsent.withConsentDefaults(CdpEventsPayload(tags = emptyList(), tagsRemove = emptyList())))
     }

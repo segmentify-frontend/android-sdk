@@ -16,7 +16,11 @@ object CdpConsent {
     fun withConsentDefaults(params: CdpEventsPayload): CdpEventsPayload? {
         if (isEmptyPayload(params)) return null
 
-        val cloned = params.copy(custom = params.custom?.toMap())
+        val cloned = params.copy(
+            custom = params.custom?.toMap(),
+            tags = params.tags?.toList(),
+            tagsRemove = params.tagsRemove?.toList()
+        )
 
         val includesConsent = cloned.callConsent != null ||
                 cloned.emailConsent != null ||
