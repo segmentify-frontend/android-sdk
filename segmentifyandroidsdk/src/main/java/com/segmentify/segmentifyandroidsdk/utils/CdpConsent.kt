@@ -44,6 +44,8 @@ object CdpConsent {
                 params.whatsappConsent == null &&
                 params.smsConsent == null &&
                 params.fullName == null &&
-                params.custom.isNullOrEmpty()
+                params.custom.isNullOrEmpty() &&
+                params.tags.isNullOrEmpty() &&
+                params.tagsRemove.isNullOrEmpty()
     }
 }
