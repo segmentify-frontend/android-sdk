@@ -73,4 +73,23 @@ class CdpConsentTest {
         assertNull(payload.whatsappConsent)
         assertNull(payload.smsConsent)
     }
+
+    @Test
+    fun payloadWithOnlyTagsIsSent() {
+        val result = CdpConsent.withConsentDefaults(CdpEventsPayload(tags = listOf("VIP")))
+
+        assertEquals(listOf("VIP"), result?.tags)
+    }
+
+    @Test
+    fun payloadWithOnlyTagsRemoveIsSent() {
+        val result = CdpConsent.withConsentDefaults(CdpEventsPayload(tagsRemove = listOf("Churn risk")))
+
+        assertEquals(listOf("Churn risk"), result?.tagsRemove)
+    }
+
+    @Test
+    fun payloadWithOnlyEmptyTagListsReturnsNull() {
+        assertNull(CdpConsent.withConsentDefaults(CdpEventsPayload(tags = emptyList(), tagsRemove = emptyList())))
+    }
 }
