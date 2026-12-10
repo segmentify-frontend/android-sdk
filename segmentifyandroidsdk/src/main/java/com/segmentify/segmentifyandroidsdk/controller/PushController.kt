@@ -1,6 +1,7 @@
 package com.segmentify.segmentifyandroidsdk.controller
 
 import com.google.gson.Gson
+import com.google.gson.JsonObject
 import com.segmentify.segmentifyandroidsdk.SegmentifyManager
 import com.segmentify.segmentifyandroidsdk.model.NotificationModel
 import com.segmentify.segmentifyandroidsdk.network.ConnectionManager
@@ -15,15 +16,27 @@ import retrofit2.Call
 
 internal object PushController {
 
+    private val gson = Gson()
+
+    /**
+     * The notification as the app's model holds it now. A push request that
+     * fails is sent again seconds later; sending this copy means the retry is
+     * the same request whatever the app does with its model in between.
+     */
+    private fun snapshot(notificationModel: NotificationModel): JsonObject =
+        gson.toJsonTree(notificationModel).asJsonObject
+
     fun sendNotification(notificationModel: NotificationModel, callback: PushResultCallback? = null) {
-        send("notification model", "Notification", "Notification Payload", notificationModel, callback) { push, apiKey ->
-            push.sendNotification(notificationModel, apiKey)
+        val notification = snapshot(notificationModel)
+        send("notification model", "Notification", "Notification Payload", notification, callback) { push, apiKey ->
+            push.postSubscription(notification, apiKey)
         }
     }
 
     fun sendNotificationInteraction(notificationModel: NotificationModel) {
-        send("notification interaction model", "Notification interaction", "Notification Interaction Payload", notificationModel, null) { push, apiKey ->
-            push.sendNotificationInteraction(notificationModel, apiKey)
+        val notification = snapshot(notificationModel)
+        send("notification interaction model", "Notification interaction", "Notification Interaction Payload", notification, null) { push, apiKey ->
+            push.postInteraction(notification, apiKey)
         }
     }
 
@@ -36,7 +49,7 @@ internal object PushController {
         what: String,
         label: String,
         payloadLabel: String,
-        notificationModel: NotificationModel,
+        notification: JsonObject,
         callback: PushResultCallback?,
         call: (PushFactory, String) -> Call<ResponseBody>
     ) {
@@ -48,7 +61,7 @@ internal object PushController {
         }
         try {
             if (SegmentifyManager.clientPreferences?.isLogVisible() == true) {
-                SegmentifyLogger.printSuccessLog("$payloadLabel : " + Gson().toJson(notificationModel))
+                SegmentifyLogger.printSuccessLog("$payloadLabel : $notification")
             }
 
             call(ConnectionManager.getPushFactory(), apiKey).enqueue(object : NetworkCallback<ResponseBody>() {

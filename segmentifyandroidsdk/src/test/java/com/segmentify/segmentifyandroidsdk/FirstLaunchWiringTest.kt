@@ -1,12 +1,17 @@
 package com.segmentify.segmentifyandroidsdk
 
+import com.segmentify.segmentifyandroidsdk.network.NetworkCallback
 import com.segmentify.segmentifyandroidsdk.network.SdkLogInterceptor
 import com.segmentify.segmentifyandroidsdk.network.ConnectionManager
 import com.segmentify.segmentifyandroidsdk.controller.SessionWindow
 import android.os.Looper
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
+import com.segmentify.segmentifyandroidsdk.model.BasketModel
+import com.segmentify.segmentifyandroidsdk.model.NotificationModel
+import com.segmentify.segmentifyandroidsdk.model.NotificationType
 import com.segmentify.segmentifyandroidsdk.model.PageModel
+import com.segmentify.segmentifyandroidsdk.model.UserModel
 import com.segmentify.segmentifyandroidsdk.model.RecommendationModel
 import com.segmentify.segmentifyandroidsdk.utils.SegmentifyCallback
 import com.segmentify.segmentifyandroidsdk.utils.SegmentifyException
@@ -29,6 +34,9 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * End to end: the public API, the real controllers and Retrofit, with only the
@@ -57,25 +65,40 @@ class FirstLaunchWiringTest {
         @Volatile
         private var eventBody = "{\"statusCode\":\"SUCCESS\",\"responses\":[[]]}"
 
+        /** How many events the server still answers with HTTP 500 before it follows [eventStatus]. */
+        private val eventsToFail = AtomicInteger(0)
+
+        /** While set, key requests are not answered until it opens. */
+        @Volatile
+        private var keyGate: CountDownLatch? = null
+
         /** Status the server answers key requests with. */
         @Volatile
         private var keyStatus = 200
 
+        private val productionRetryDelays = NetworkCallback.retryDelaysMillis
+
         @BeforeClass
         @JvmStatic
         fun startServer() {
+            // Same number of retries as in production, without the seconds of waiting.
+            NetworkCallback.retryDelaysMillis = productionRetryDelays.map { 1L }
             server.dispatcher = object : Dispatcher() {
                 override fun dispatch(request: RecordedRequest): MockResponse {
                     val path = request.path ?: ""
                     userAgents.add(request.getHeader("User-Agent"))
                     if (path.startsWith("/get/key")) {
                         keyRequests.add(path)
+                        keyGate?.await(10, TimeUnit.SECONDS)
                         // A new session id for every key request: session-1, session-2, ...
                         val session = "session-${keyRequests.size}"
                         val keys = if (path.contains("count=2")) "[\"user-1\",\"$session\"]" else "[\"$session\"]"
                         return MockResponse().setResponseCode(keyStatus).setBody(keys)
                     }
                     events.add(JsonParser.parseString(request.body.readUtf8()).asJsonObject)
+                    if (eventsToFail.getAndUpdate { if (it > 0) it - 1 else 0 } > 0) {
+                        return MockResponse().setResponseCode(500)
+                    }
                     return MockResponse().setResponseCode(eventStatus).setBody(eventBody)
                 }
             }
@@ -86,6 +109,7 @@ class FirstLaunchWiringTest {
         @JvmStatic
         fun stopServer() {
             server.shutdown()
+            NetworkCallback.retryDelaysMillis = productionRetryDelays
         }
     }
 
@@ -115,6 +139,8 @@ class FirstLaunchWiringTest {
         eventStatus = 200
         eventBody = "{\"statusCode\":\"SUCCESS\",\"responses\":[[]]}"
         keyStatus = 200
+        eventsToFail.set(0)
+        keyGate = null
     }
 
     /** Retrofit delivers callbacks on the main looper, which Robolectric only runs on request. */
@@ -349,5 +375,182 @@ class FirstLaunchWiringTest {
         SegmentifyManager.logStatus(false, includeBodies = true)
         assertFalse(SegmentifyManager.logBodies)
         SegmentifyManager.logStatus(false)
+    }
+
+    // SFY-28805: an event is what the app's model held when it was sent.
+
+    private fun configure() {
+        val dataCenterUrl = server.url("/").toString().removeSuffix("/")
+        SegmentifyManager.config(RuntimeEnvironment.getApplication(), "test-api-key", dataCenterUrl, "segmentify-sdk.test")
+    }
+
+    private fun eventsNamed(name: String) = events.filter { it.get("name")?.asString == name }
+
+    @Test
+    fun anEventSentAgainCarriesWhatItHeldWhenTheAppSentIt() {
+        configure()
+        eventsToFail.set(1)
+        val page = PageModel()
+        page.category = "Home Page"
+
+        SegmentifyManager.sendPageView(page, callback)
+        // The app reuses its model for the next screen.
+        page.category = "Product Page"
+
+        await("the page view callback") { loaded == 1 }
+        val categories = eventsNamed("PAGE_VIEW").map { it.get("category").asString }
+        assertEquals(listOf("Home Page", "Home Page"), categories)
+    }
+
+    @Test
+    fun anEventThatWaitedForTheIdsCarriesWhatItHeldWhenTheAppSentIt() {
+        val gate = CountDownLatch(1)
+        keyGate = gate
+        configure()
+        val page = PageModel()
+        page.category = "Home Page"
+
+        SegmentifyManager.sendPageView(page, callback)
+        page.category = "Product Page"
+        settle()
+        assertTrue("the event did not wait for the ids: $events", events.isEmpty())
+        gate.countDown()
+
+        await("the page view callback") { loaded == 1 }
+        assertEquals(listOf("Home Page"), eventsNamed("PAGE_VIEW").map { it.get("category").asString })
+    }
+
+    @Test
+    fun aBasketEventLeavesTheAppsModelAsItWas() {
+        configure()
+        val basket = BasketModel()
+        basket.step = " ADD "
+        basket.productId = "p1"
+        basket.quantity = 1.0
+
+        SegmentifyManager.sendAddOrRemoveBasket(basket)
+
+        await("the basket event") { eventsNamed("BASKET_OPERATIONS").isNotEmpty() }
+        assertEquals("add", eventsNamed("BASKET_OPERATIONS")[0].get("step").asString)
+        assertEquals(" ADD ", basket.step)
+    }
+
+    @Test
+    fun aUserEventLeavesTheAppsModelAsItWas() {
+        configure()
+        val user = UserModel()
+        user.email = "user@example.com"
+        user.birthDate = "1990-05-17"
+        user.isRegistered = " TRUE "
+
+        SegmentifyManager.sendUserUpdate(user)
+
+        await("the user event") { eventsNamed("USER_OPERATIONS").isNotEmpty() }
+        val sent = eventsNamed("USER_OPERATIONS")[0]
+        assertEquals("17.05.1990", sent.get("birthDate").asString)
+        assertEquals("true", sent.get("isRegistered").asString)
+        assertEquals("1990-05-17", user.birthDate)
+        assertEquals(" TRUE ", user.isRegistered)
+    }
+
+    // SFY-28805: push requests are what the app's model held when it was sent, too.
+
+    private fun pushRequests() = events.filter { it.has("deviceToken") }
+
+    @Test
+    fun aPushSubscriptionSentAgainCarriesWhatItHeldWhenTheAppSentIt() {
+        configure()
+        SegmentifyManager.setPushConfig(server.url("/").toString().removeSuffix("/"))
+        eventsToFail.set(1)
+        val notification = NotificationModel()
+        notification.type = NotificationType.PERMISSION_INFO
+        notification.deviceToken = "device-token"
+
+        SegmentifyManager.sendNotification(notification)
+        // The app reuses its model.
+        notification.deviceToken = "another-token"
+
+        await("the subscription and its retry: $events") { pushRequests().size == 2 }
+        assertEquals(listOf("device-token", "device-token"), pushRequests().map { it.get("deviceToken").asString })
+    }
+
+    @Test
+    fun aNotificationInteractionSentAgainCarriesWhatItHeldWhenTheAppSentIt() {
+        configure()
+        SegmentifyManager.setPushConfig(server.url("/").toString().removeSuffix("/"))
+        eventsToFail.set(1)
+        val notification = NotificationModel()
+        notification.type = NotificationType.VIEW
+        notification.instanceId = "push-1"
+        notification.deviceToken = "device-token"
+
+        SegmentifyManager.sendNotificationInteraction(notification)
+        notification.instanceId = "push-2"
+
+        await("the interaction and its retry: $events") { pushRequests().size == 2 }
+        assertEquals(listOf("push-1", "push-1"), pushRequests().map { it.get("instanceId").asString })
+    }
+
+    // A clicked notification: three things happen, none of which had a test.
+
+    private fun clicked(instanceId: String?): NotificationModel {
+        val notification = NotificationModel()
+        notification.type = NotificationType.CLICK
+        notification.instanceId = instanceId
+        notification.deviceToken = "device-token"
+        return notification
+    }
+
+    /** What arrived for the campaign [instanceId]: the server and its list are shared by every test here. */
+    private fun requestsFor(instanceId: String) = events.filter { it.get("instanceId")?.asString == instanceId }
+
+    private fun awaitPushAndClick(instanceId: String) {
+        await("the push interaction and the click event of $instanceId: $events") { requestsFor(instanceId).size == 2 }
+    }
+
+    @Test
+    fun aClickedNotificationIsReportedToPushAndCountedAsAClickOnItsCampaign() {
+        configure()
+        SegmentifyManager.setPushConfig(server.url("/").toString().removeSuffix("/"))
+
+        SegmentifyManager.sendNotificationInteraction(clicked("push-9"))
+
+        awaitPushAndClick("push-9")
+        val push = requestsFor("push-9").single { it.has("deviceToken") }
+        assertEquals("CLICK", push.get("type").asString)
+        val click = requestsFor("push-9").single { it.get("name")?.asString == "INTERACTION" }
+        // A push click is an INTERACTION of type push (CON-6494), like the iOS and React Native SDKs.
+        assertEquals("push", click.get("type").asString)
+        assertEquals("push-9", click.get("interactionId").asString)
+    }
+
+    @Test
+    fun aClickedNotificationIsRememberedAsTheCampaignThatBroughtTheUserIn() {
+        configure()
+        SegmentifyManager.setPushConfig(server.url("/").toString().removeSuffix("/"))
+
+        SegmentifyManager.sendNotificationInteraction(clicked("push-10"))
+
+        // Where the app reads it for its campaign links.
+        assertEquals("push-10", SegmentifyManager.getTrackingParameters().utm_campaign)
+        // So that nothing of this test arrives during the next one.
+        awaitPushAndClick("push-10")
+    }
+
+    @Test
+    fun aClickedNotificationWithoutItsCampaignSendsNothing() {
+        configure()
+        SegmentifyManager.setPushConfig(server.url("/").toString().removeSuffix("/"))
+        val before = events.size
+        val page = PageModel()
+        page.category = "After The Click"
+
+        SegmentifyManager.sendNotificationInteraction(clicked(null))
+        // Requests are sent in order, so once this one arrived the click's would have too.
+        SegmentifyManager.sendPageView(page, callback)
+
+        await("the page view: $events") { events.any { it.get("category")?.asString == "After The Click" } }
+        val arrived = events.drop(before)
+        assertTrue(arrived.toString(), arrived.none { it.has("deviceToken") || it.get("name")?.asString == "INTERACTION" })
     }
 }
