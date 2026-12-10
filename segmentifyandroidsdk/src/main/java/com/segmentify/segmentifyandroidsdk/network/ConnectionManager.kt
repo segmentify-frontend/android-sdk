@@ -8,8 +8,6 @@ import com.segmentify.segmentifyandroidsdk.SegmentifyManager
 import com.segmentify.segmentifyandroidsdk.network.Factories.EventFactory
 import com.segmentify.segmentifyandroidsdk.network.Factories.PushFactory
 import com.segmentify.segmentifyandroidsdk.network.Factories.UserSessionFactory
-import com.google.gson.Gson
-import com.google.gson.GsonBuilder
 import com.segmentify.segmentifyandroidsdk.utils.LogSanitizer
 import com.segmentify.segmentifyandroidsdk.utils.SegmentifyException
 import com.segmentify.segmentifyandroidsdk.utils.SegmentifyUserAgent
@@ -36,12 +34,6 @@ object ConnectionManager {
     internal const val NOT_CONFIGURED = "SegmentifyManager.config must be called before sending events"
     internal const val PUSH_NOT_CONFIGURED = "SegmentifyManager.setPushConfig must be called before sending push events"
 
-    // Shared Gson for request bodies: fills the lazy userId/sessionId of a SegmentifyObject
-    // (Gson reads fields, not getters), see SegmentifyObjectAdapterFactory.
-    internal val gson: Gson = GsonBuilder()
-        .registerTypeAdapterFactory(SegmentifyObjectAdapterFactory())
-        .create()
-
     /** Analytics calls give up within seconds rather than hold a connection for a minute. */
     private const val TIMEOUT_SECONDS = 15L
 
@@ -50,6 +42,7 @@ object ConnectionManager {
             // The SDK's headers first, so that the log shows the request as it is sent.
             // LogSanitizer masks the apiKey query parameter.
             .addInterceptor(Interceptor { chain -> withSdkHeaders(chain) })
+            .addInterceptor(RequestObserverInterceptor { SegmentifyManager.requestObserver })
             .addInterceptor(
                 SdkLogInterceptor(
                     isVisible = { SegmentifyManager.clientPreferences?.isLogVisible() == true },
@@ -84,19 +77,19 @@ object ConnectionManager {
         return chain.proceed(withHeaders)
     }
 
-    private fun <T> service(baseUrl: String?, type: Class<T>, notConfigured: String): T {
+    private fun <T : Any> service(baseUrl: String?, type: Class<T>, notConfigured: String): T {
         if (baseUrl.isNullOrBlank()) {
             throw SegmentifyException(notConfigured)
         }
         val service = services.getOrPut(type.name + " " + baseUrl) {
             Retrofit.Builder()
                 .baseUrl(baseUrl)
-                .addConverterFactory(GsonConverterFactory.create(gson))
+                .addConverterFactory(GsonConverterFactory.create())
                 .client(client)
                 .build()
                 .create(type)
         }
-        return type.cast(service)!!
+        return type.cast(service)
     }
 
     fun getUserSessionFactory(): UserSessionFactory {

@@ -1,5 +1,6 @@
 apply plugin: 'com.android.application'
 apply plugin: 'kotlin-android'
+apply plugin: 'org.jetbrains.kotlin.plugin.compose'
 apply plugin: 'com.google.gms.google-services'
 
 android {
@@ -14,7 +15,7 @@ android {
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
 
-        // Demo app config. Defaults are the original Segmentify demo values;
+        // Demo app config (DemoConfig). Defaults are the Segmentify Playground account;
         // override them locally in local.properties (never committed), e.g.
         //   segmentify.apiKey=... / segmentify.pushApiUrl=... / segmentify.dataCenterUrl=... / segmentify.subDomain=...
         def localProps = new Properties()
@@ -22,15 +23,16 @@ android {
         if (localPropsFile.exists()) {
             localPropsFile.withInputStream { localProps.load(it) }
         }
-        buildConfigField "String", "API_KEY", "\"${localProps.getProperty('segmentify.apiKey', '3c9e211a-d049-43d5-aa4a-f98b7e66e482')}\""
-        buildConfigField "String", "DATA_CENTER_URL", "\"${localProps.getProperty('segmentify.dataCenterUrl', 'https://gandalf.segmentify.com')}\""
+        buildConfigField "String", "API_KEY", "\"${localProps.getProperty('segmentify.apiKey', '6ad184bc-1561-432c-9422-fc862a8ee59a')}\""
+        buildConfigField "String", "DATA_CENTER_URL", "\"${localProps.getProperty('segmentify.dataCenterUrl', 'https://per2.segmentify.com')}\""
         buildConfigField "String", "PUSH_API_URL", "\"${localProps.getProperty('segmentify.pushApiUrl', 'https://psh2.segmentify.com')}\""
-        buildConfigField "String", "SUBDOMAIN", "\"${localProps.getProperty('segmentify.subDomain', 'demosfy.com')}\""
+        buildConfigField "String", "SUBDOMAIN", "\"${localProps.getProperty('segmentify.subDomain', 'playground.segmentify.com')}\""
     }
 
     buildFeatures {
         viewBinding = true
         buildConfig = true
+        compose = true
     }
 
     buildTypes {
@@ -52,6 +54,14 @@ android {
 
     lint {
         abortOnError = false
+    }
+
+    // Robolectric runs the Compose screens on the JVM, so CI checks them
+    // without an emulator.
+    testOptions {
+        unitTests {
+            includeAndroidResources = true
+        }
     }
 
     compileOptions {
@@ -87,7 +97,20 @@ dependencies {
     implementation "androidx.constraintlayout:constraintlayout:2.2.1"
     implementation "androidx.constraintlayout:constraintlayout-compose:1.1.1"
 
+    // The demo app (SFY-28799): Kotlin and Jetpack Compose.
+    implementation(platform("androidx.compose:compose-bom:2025.06.01"))
+    implementation("androidx.compose.material3:material3")
+    implementation("androidx.compose.ui:ui")
+    implementation("androidx.compose.foundation:foundation")
+    implementation("androidx.activity:activity-compose:1.10.1")
+    // Product images.
+    implementation("io.coil-kt:coil-compose:2.7.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
+
     testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.15.1'
+    testImplementation("androidx.compose.ui:ui-test-junit4")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
     androidTestImplementation 'androidx.test:runner:1.7.0'
     androidTestImplementation 'androidx.test.espresso:espresso-core:3.7.0'
 

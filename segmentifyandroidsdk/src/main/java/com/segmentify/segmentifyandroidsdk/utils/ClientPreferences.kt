@@ -53,15 +53,22 @@ class ClientPreferences(context: Context) : PreferencesManager(context) {
     }
 
     fun getApiUrl(): String {
-        return getString(API_URL, "")!!
+        return getString(API_URL, "") ?: ""
     }
 
     fun setApiUrl(apiUrl: String) {
         putString(API_URL, apiUrl)
     }
 
+    /** Removes everything that says who the user is; see SegmentifyManager.resetIdentity. */
+    fun clearIdentity() {
+        for (key in listOf(USER_ID, SESSION_ID, SAVED_DATE_FOR_SESSION_MILLIS, PUSH_CAMPAIGN_ID, PUSH_CAMPAIGN_PRODUCT_ID)) {
+            clearKey(key)
+        }
+    }
+
     fun getUserId(): String {
-        return getString(USER_ID, "")!!
+        return getString(USER_ID, "") ?: ""
     }
 
     fun setUserId(userId: String) {
@@ -69,7 +76,7 @@ class ClientPreferences(context: Context) : PreferencesManager(context) {
     }
 
     fun getSessionId(): String {
-        return getString(SESSION_ID, "")!!
+        return getString(SESSION_ID, "") ?: ""
     }
 
     fun setSessionId(userId: String) {

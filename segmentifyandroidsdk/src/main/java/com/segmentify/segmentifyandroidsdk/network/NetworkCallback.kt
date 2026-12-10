@@ -6,12 +6,20 @@ import com.segmentify.segmentifyandroidsdk.utils.SegmentifyLogger
 import retrofit2.Call
 import retrofit2.Callback
 import retrofit2.Response
+import java.io.IOException
+import java.util.concurrent.Executors
+import java.util.concurrent.ScheduledExecutorService
+import java.util.concurrent.TimeUnit
 
 abstract class NetworkCallback<T> : Callback<T> {
 
-    private val TOTAL_RETRIES = 3
     private val SUCCESS = "SUCCESS"
     private var retryCount = 0
+
+    /** Runs a retry after a delay in milliseconds. Replaced in tests. */
+    internal var schedule: (delayMillis: Long, retry: () -> Unit) -> Unit = { delayMillis, retry ->
+        retryExecutor.schedule(retry, delayMillis, TimeUnit.MILLISECONDS)
+    }
 
     override fun onResponse(call: Call<T>?, response: Response<T>?) {
         if (response == null) {
@@ -34,15 +42,12 @@ abstract class NetworkCallback<T> : Callback<T> {
             return
         }
 
-        SegmentifyLogger.printErrorLog(response.message())
-        if (call != null && !call.isCanceled && retryCount++ < TOTAL_RETRIES) {
-            SegmentifyLogger.printErrorLog(": Retrying... ($retryCount out of $TOTAL_RETRIES)")
-            retry(call)
-        } else {
-            // The error body says why (e.g. gimli's reason for a 400/401); push callbacks show it to the app.
-            val errorBody = try { response.errorBody()?.string() } catch (e: Exception) { null }
-            val reason = if (errorBody.isNullOrBlank()) "" else ": $errorBody"
-            giveUp(SegmentifyException("Server answered with HTTP " + response.code() + reason, response.code()))
+        // The error body says why (e.g. gimli's reason for a 400/401); push callbacks show it to the app.
+        val errorBody = try { response.errorBody()?.string() } catch (e: Exception) { null }
+        val reason = if (errorBody.isNullOrBlank()) "" else ": $errorBody"
+        val error = SegmentifyException("Server answered with HTTP " + response.code() + reason, response.code())
+        if (!isWorthAskingAgain(response.code()) || !retryLater(call, error)) {
+            giveUp(error)
         }
     }
 
@@ -66,7 +71,36 @@ abstract class NetworkCallback<T> : Callback<T> {
     }
 
     override fun onFailure(call: Call<T>, t: Throwable) {
-        giveUp(SegmentifyException("Request failed: " + t.message, null, t))
+        // An IOException means the request did not get an answer: no connection,
+        // a timeout. Anything else is a fault in handling the answer, and asking
+        // again would end the same way.
+        val error = SegmentifyException("Request failed: " + t.message, null, t)
+        if (t !is IOException || !retryLater(call, error)) {
+            giveUp(error)
+        }
+    }
+
+    /**
+     * The server could not handle the request right now: its own errors (5xx),
+     * a timeout (408) or too many requests (429). Any other 4xx says the
+     * request itself is wrong, and the same request would be refused again.
+     */
+    private fun isWorthAskingAgain(httpStatus: Int): Boolean =
+        httpStatus >= 500 || httpStatus == 408 || httpStatus == 429
+
+    /**
+     * Schedules the next retry. False when there is none left, or the call was
+     * canceled. [error] is what the request ends with if the retry cannot start.
+     */
+    private fun retryLater(call: Call<T>?, error: SegmentifyException): Boolean {
+        if (call == null || call.isCanceled || retryCount >= retryDelaysMillis.size) {
+            return false
+        }
+        val delayMillis = retryDelaysMillis[retryCount]
+        retryCount++
+        SegmentifyLogger.printErrorLog("Retrying in $delayMillis ms ($retryCount out of ${retryDelaysMillis.size})")
+        schedule(delayMillis) { retry(call, error) }
+        return true
     }
 
     /** The backend's statusCode when it is present and not SUCCESS. */
@@ -84,8 +118,35 @@ abstract class NetworkCallback<T> : Callback<T> {
         onGiveUp(error)
     }
 
-    private fun retry(call: Call<T>) {
-        call.clone().enqueue(this)
+    /**
+     * Sends the request again. When it was canceled during the wait, or cannot
+     * be started, the request ends here: nothing else would report it.
+     */
+    private fun retry(call: Call<T>, error: SegmentifyException) {
+        if (call.isCanceled) {
+            giveUp(error)
+            return
+        }
+        try {
+            call.clone().enqueue(this)
+        } catch (e: RuntimeException) {
+            giveUp(error)
+        }
+    }
+
+    internal companion object {
+        /**
+         * How long to wait before each retry; its size is the number of retries.
+         * The waits grow so that a server in trouble is not asked again at once.
+         */
+        internal var retryDelaysMillis: List<Long> = listOf(500L, 1_500L, 4_500L)
+
+        /** One daemon thread for all waits; the retry itself runs on the HTTP client's threads. */
+        private val retryExecutor: ScheduledExecutorService by lazy {
+            Executors.newSingleThreadScheduledExecutor { runnable ->
+                Thread(runnable, "segmentify-retry").apply { isDaemon = true }
+            }
+        }
     }
 
 }
