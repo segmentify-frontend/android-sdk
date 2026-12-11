@@ -57,6 +57,13 @@ class LogSanitizerTest {
     }
 
     @Test
+    fun authorizationIsRedacted() {
+        val sanitized = LogSanitizer.sanitize("{\"Authorization\":\"Basic made-up-token\",\"x\":\"1\"}")
+
+        assertEquals("{\"Authorization\":\"${LogSanitizer.REDACTED}\",\"x\":\"1\"}", sanitized)
+    }
+
+    @Test
     fun keysAreMatchedWholeAndCaseInsensitively() {
         val sanitized = LogSanitizer.sanitize("{TOKEN=secret-value, interactionToken=keep, APIKEY=k}")
 

@@ -67,7 +67,11 @@ object SegmentifyManager {
         clientPreferences?.setUserId(userId)
     }
 
-    fun setConfig(apiKey: String, dataCenterUrl: String, subDomain: String) {
+    fun setConfig(apiKey: String?, dataCenterUrl: String?, subDomain: String?) {
+        if (apiKey.isNullOrBlank() || dataCenterUrl.isNullOrBlank() || subDomain.isNullOrBlank()) {
+            SegmentifyLogger.printErrorLog("Api is not initialized, you must provide apiKey, dataCenterUrl and subDomain")
+            return
+        }
         this.configModel.apiKey = apiKey
         this.configModel.dataCenterUrl = dataCenterUrl
         this.configModel.subDomain = subDomain
@@ -104,10 +108,10 @@ object SegmentifyManager {
     @Volatile
     internal var logBodies = false
 
-    fun config(context: Context, appKey: String, dataCenterUrl: String, subDomain: String) {
+    fun config(context: Context, appKey: String?, dataCenterUrl: String?, subDomain: String?) {
 
-        if (appKey.isBlank() || dataCenterUrl.isBlank() || subDomain.isBlank()) {
-            SegmentifyLogger.printErrorLog("Api is not initialized, you can not enter null or empty parameter to config, please recheck your config parameters")
+        if (appKey.isNullOrBlank() || dataCenterUrl.isNullOrBlank() || subDomain.isNullOrBlank()) {
+            SegmentifyLogger.printErrorLog("Api is not initialized, you must provide apiKey, dataCenterUrl and subDomain")
             return
         }
 
