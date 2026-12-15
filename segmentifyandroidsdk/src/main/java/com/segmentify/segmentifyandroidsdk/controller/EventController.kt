@@ -24,7 +24,7 @@ internal object EventController {
     fun sendPageView(pageModel : PageModel,segmentifyCallback: SegmentifyCallback<ArrayList<RecommendationModel>>){
         if(!pageModel.userId.isNullOrEmpty() && !pageModel.sessionId.isNullOrEmpty()){
 
-            ConnectionManager.getEventFactory().sendPageView(pageModel)
+            ConnectionManager.getEventFactory().sendPageView(pageModel, ConnectionManager.apiKeyOrLog() ?: return)
                     .enqueue(object : NetworkCallback<EventResponseModel>(){
                         override fun onSuccess(response: EventResponseModel) {
                             segmentifyCallback.onDataLoaded(reformatResponse(response))
@@ -41,7 +41,7 @@ internal object EventController {
 
     fun sendSearchView(pageModel: SearchPageModel, segmentifyCallback: SegmentifyCallback<SearchResponseModel>){
         if(!pageModel.userId.isNullOrEmpty() && !pageModel.sessionId.isNullOrEmpty()){
-            ConnectionManager.getEventFactory().sendSearchView(pageModel)
+            ConnectionManager.getEventFactory().sendSearchView(pageModel, ConnectionManager.apiKeyOrLog() ?: return)
                     .enqueue(object : NetworkCallback<SearchEventResponseModel>(){
                         override fun onSuccess(response: SearchEventResponseModel) {
                             segmentifyCallback.onDataLoaded(reformatSearchResponse(response))
@@ -71,7 +71,7 @@ internal object EventController {
     fun sendFacetedSearchView(pageModel: SearchFacetedPageModel, segmentifyCallback: SegmentifyCallback<SearchFacetedResponseModel>){
         if (!pageModel.userId.isNullOrEmpty() && !pageModel.sessionId.isNullOrEmpty()) {
             ConnectionManager.getEventFactory()
-                .sendFacetedSearchView(pageModel)
+                .sendFacetedSearchView(pageModel, ConnectionManager.apiKeyOrLog() ?: return)
                 .enqueue(object : NetworkCallback<SearchFacetedEventResponseModel>() {
                     override fun onSuccess(response: SearchFacetedEventResponseModel) {
                         segmentifyCallback.onDataLoaded(reformatSearchFacetedResponse(response))
@@ -97,7 +97,7 @@ internal object EventController {
         if(!customEventModel.userId.isNullOrEmpty() && !customEventModel.sessionId.isNullOrEmpty()){
 
 
-            ConnectionManager.getEventFactory().sendCustomEvent(customEventModel)
+            ConnectionManager.getEventFactory().sendCustomEvent(customEventModel, ConnectionManager.apiKeyOrLog() ?: return)
                     .enqueue(object : NetworkCallback<EventResponseModel>() {
                         override fun onSuccess(response: EventResponseModel) {
                             segmentifyCallback.onDataLoaded(reformatResponse(response))
@@ -116,7 +116,7 @@ internal object EventController {
         if(!productModel.userId.isNullOrEmpty() && !productModel.sessionId.isNullOrEmpty()){
 
 
-            ConnectionManager.getEventFactory().sendProductView(productModel)
+            ConnectionManager.getEventFactory().sendProductView(productModel, ConnectionManager.apiKeyOrLog() ?: return)
                     .enqueue(object : NetworkCallback<EventResponseModel>() {
                         override fun onSuccess(response: EventResponseModel) {
                             segmentifyCallback.onDataLoaded(reformatResponse(response))
@@ -133,7 +133,7 @@ internal object EventController {
     fun sendAddOrRemoveBasket(basketModel: BasketModel){
         if(!basketModel.userId.isNullOrEmpty() && !basketModel.sessionId.isNullOrEmpty()){
 
-            ConnectionManager.getEventFactory().sendAddOrRemoveBasket(basketModel)
+            ConnectionManager.getEventFactory().sendAddOrRemoveBasket(basketModel, ConnectionManager.apiKeyOrLog() ?: return)
                     .enqueue(object : NetworkCallback<Any>(){
                         override fun onSuccess(response: Any) {
                         }
@@ -150,7 +150,7 @@ internal object EventController {
 
         if(!wishlistModel.userId.isNullOrEmpty() && !wishlistModel.sessionId.isNullOrEmpty()){
 
-            ConnectionManager.getEventFactory().sendWishlist(wishlistModel)
+            ConnectionManager.getEventFactory().sendWishlist(wishlistModel, ConnectionManager.apiKeyOrLog() ?: return)
                     .enqueue(object : NetworkCallback<Any>(){
                         override fun onSuccess(response: Any) {
                         }
@@ -165,7 +165,7 @@ internal object EventController {
 
     fun sendCheckout(checkoutModel: CheckoutModel,segmentifyCallback: SegmentifyCallback<ArrayList<RecommendationModel>>) {
         if(!checkoutModel.userId.isNullOrEmpty() && !checkoutModel.sessionId.isNullOrEmpty()){
-            ConnectionManager.getEventFactory().sendPurchase(checkoutModel)
+            ConnectionManager.getEventFactory().sendPurchase(checkoutModel, ConnectionManager.apiKeyOrLog() ?: return)
                     .enqueue(object : NetworkCallback<EventResponseModel>(){
                         override fun onSuccess(response: EventResponseModel) {
                             segmentifyCallback.onDataLoaded(reformatResponse(response))
@@ -183,7 +183,7 @@ internal object EventController {
     fun sendUserOperation(userModel: UserModel){
         if(!userModel.userId.isNullOrEmpty() && !userModel.sessionId.isNullOrEmpty()){
 
-            ConnectionManager.getEventFactory().sendUserOperation(userModel)
+            ConnectionManager.getEventFactory().sendUserOperation(userModel, ConnectionManager.apiKeyOrLog() ?: return)
                     .enqueue(object : NetworkCallback<Any>(){
                         override fun onSuccess(response: Any) {
                         }
@@ -198,7 +198,7 @@ internal object EventController {
     fun sendUserTraits(userTraitsEventModel: UserTraitsEventModel) {
         if (!userTraitsEventModel.userId.isNullOrEmpty() && !userTraitsEventModel.sessionId.isNullOrEmpty()) {
 
-            ConnectionManager.getEventFactory().sendUserTraits(userTraitsEventModel)
+            ConnectionManager.getEventFactory().sendUserTraits(userTraitsEventModel, ConnectionManager.apiKeyOrLog() ?: return)
                     .enqueue(object : NetworkCallback<Any>() {
                         override fun onSuccess(response: Any) {
                         }
@@ -212,7 +212,7 @@ internal object EventController {
     fun sendCdpUserEvent(model: UserTraitsEventModel, identityPayload: CdpEventsPayload? = null) {
         if (!model.userId.isNullOrEmpty() && !model.sessionId.isNullOrEmpty()) {
 
-            ConnectionManager.getEventFactory().sendUserTraits(model)
+            ConnectionManager.getEventFactory().sendUserTraits(model, ConnectionManager.apiKeyOrLog() ?: return)
                     .enqueue(object : NetworkCallback<Any>() {
                         override fun onSuccess(response: Any) {
                             if (identityPayload != null) {
@@ -236,7 +236,7 @@ internal object EventController {
     fun sendChangeUser(userChangeModel: UserChangeModel,segmentifyCallback : SegmentifyCallback<Boolean>){
         if(!userChangeModel.userId.isNullOrEmpty() && !userChangeModel.sessionId.isNullOrEmpty()){
 
-            ConnectionManager.getEventFactory().sendChangeUser(userChangeModel)
+            ConnectionManager.getEventFactory().sendChangeUser(userChangeModel, ConnectionManager.apiKeyOrLog() ?: return)
                     .enqueue(object : NetworkCallback<Any>(){
                         override fun onSuccess(response: Any) {
                             segmentifyCallback.onDataLoaded(true)
@@ -257,7 +257,7 @@ internal object EventController {
         }
 
         if(!interactionModel.userId.isNullOrEmpty() && !interactionModel.sessionId.isNullOrEmpty()){
-            ConnectionManager.getEventFactory().sendInteractionEvent(interactionModel)
+            ConnectionManager.getEventFactory().sendInteractionEvent(interactionModel, ConnectionManager.apiKeyOrLog() ?: return)
                     .enqueue(object : NetworkCallback<Any>(){
                         override fun onSuccess(response: Any) {
                             if (SegmentifyManager.clientPreferences?.isLogVisible() == true) {
@@ -275,7 +275,7 @@ internal object EventController {
 
     fun sendBannerOperations(bannerOperationOperationsModel: BannerOperationsModel){
         if(!bannerOperationOperationsModel.userId.isNullOrEmpty() && !bannerOperationOperationsModel.sessionId.isNullOrEmpty()){
-            ConnectionManager.getEventFactory().sendBannerOperations(bannerOperationOperationsModel)
+            ConnectionManager.getEventFactory().sendBannerOperations(bannerOperationOperationsModel, ConnectionManager.apiKeyOrLog() ?: return)
                     .enqueue(object : NetworkCallback<Any>(){
                         override fun onSuccess(response: Any) {
                         }
@@ -290,7 +290,7 @@ internal object EventController {
 
     fun sendBannerGroupView(bannerGroupViewModel: BannerGroupViewModel){
         if(!bannerGroupViewModel.userId.isNullOrEmpty() && !bannerGroupViewModel.sessionId.isNullOrEmpty()){
-            ConnectionManager.getEventFactory().sendBannerGroupView(bannerGroupViewModel)
+            ConnectionManager.getEventFactory().sendBannerGroupView(bannerGroupViewModel, ConnectionManager.apiKeyOrLog() ?: return)
                     .enqueue(object : NetworkCallback<Any>(){
                         override fun onSuccess(response: Any) {
                             try {
@@ -320,7 +320,7 @@ internal object EventController {
 
     fun sendInternalBannerGroup(bannerGroupViewModel: BannerGroupViewModel){
         if(!bannerGroupViewModel.userId.isNullOrEmpty() && !bannerGroupViewModel.sessionId.isNullOrEmpty()){
-            ConnectionManager.getEventFactory().sendInternalBannerGroup(bannerGroupViewModel)
+            ConnectionManager.getEventFactory().sendInternalBannerGroup(bannerGroupViewModel, ConnectionManager.apiKeyOrLog() ?: return)
                     .enqueue(object : NetworkCallback<Any>(){
                         override fun onSuccess(response: Any) {
                         }

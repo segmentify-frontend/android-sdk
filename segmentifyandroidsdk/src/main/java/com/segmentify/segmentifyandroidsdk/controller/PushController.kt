@@ -17,13 +17,17 @@ internal object PushController {
     var clientPreferences: ClientPreferences? = null
 
     fun sendNotification(notificationModel: NotificationModel, callback: PushResultCallback? = null) {
+        val apiKey = ConnectionManager.apiKeyOrLog() ?: run {
+            callback?.onError(ConnectionManager.NOT_CONFIGURED)
+            return
+        }
 
         try {
             if (SegmentifyManager.clientPreferences?.isLogVisible() == true) {
                 SegmentifyLogger.printSuccessLog("Notification Payload : " + Gson().toJson(notificationModel))
             }
 
-            ConnectionManager.getPushFactory().sendNotification(notificationModel)
+            ConnectionManager.getPushFactory().sendNotification(notificationModel, apiKey)
                     .enqueue(object : NetworkCallback<ResponseBody>() {
                         override fun onSuccess(response: ResponseBody) {
                             if (SegmentifyManager.clientPreferences?.isLogVisible() == true) {
@@ -45,13 +49,14 @@ internal object PushController {
     }
 
     fun sendNotificationInteraction(notificationModel: NotificationModel) {
+        val apiKey = ConnectionManager.apiKeyOrLog() ?: return
 
         try {
             if (SegmentifyManager.clientPreferences?.isLogVisible() == true) {
                 SegmentifyLogger.printSuccessLog("Notification Interaction Payload : " + Gson().toJson(notificationModel))
             }
 
-            ConnectionManager.getPushFactory().sendNotificationInteraction(notificationModel)
+            ConnectionManager.getPushFactory().sendNotificationInteraction(notificationModel, apiKey)
                     .enqueue(object : NetworkCallback<ResponseBody>() {
                         override fun onSuccess(response: ResponseBody) {
                             if (SegmentifyManager.clientPreferences?.isLogVisible() == true) {

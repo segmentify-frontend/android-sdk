@@ -8,6 +8,8 @@ import com.segmentify.segmentifyandroidsdk.network.Factories.PushFactory
 import com.segmentify.segmentifyandroidsdk.network.Factories.UserSessionFactory
 import com.google.gson.Gson
 import com.google.gson.GsonBuilder
+import com.segmentify.segmentifyandroidsdk.utils.SegmentifyLogger
+import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
@@ -30,12 +32,16 @@ object ConnectionManager {
 
         val httpClient = OkHttpClient.Builder()
 
-        // Add logging interceptor before the auth interceptor so that
-        // the Authorization header is not captured in logs.
         httpClient.addInterceptor(HttpLogging.interceptor)
 
-        // Common headers + auth: Authorization header (authHeader as is) if set, otherwise apiKey query param
-        httpClient.addInterceptor(AuthInterceptor { SegmentifyManager.configModel })
+        // Common headers, as on master. The apiKey is a query parameter of each call (EventFactory, PushFactory).
+        httpClient.addInterceptor(Interceptor { chain ->
+            val builder = chain.request().newBuilder()
+                    .header("Content-Type", "application/json")
+                    .header("Accept", "application/json")
+            SegmentifyManager.configModel.subDomain?.let { builder.header("Origin", it) }
+            chain.proceed(builder.build())
+        })
         httpClient.connectTimeout(timeoutInterval.toLong(), TimeUnit.SECONDS)
         httpClient.readTimeout(timeoutInterval.toLong(), TimeUnit.SECONDS)
 
@@ -66,6 +72,21 @@ object ConnectionManager {
             pushFactory = pushService.create(PushFactory::class.java)
         }
     }
+
+    /**
+     * The configured apiKey, or null (logged) when config() has not set one: the
+     * request is then not sent, instead of failing on a null apiKey.
+     */
+    internal fun apiKeyOrLog(): String? {
+        val apiKey = SegmentifyManager.configModel.apiKey
+        if (apiKey.isNullOrBlank()) {
+            SegmentifyLogger.printErrorLog(NOT_CONFIGURED)
+            return null
+        }
+        return apiKey
+    }
+
+    internal const val NOT_CONFIGURED = "Request not sent: SegmentifyManager.config must be called with an apiKey first"
 
     fun getUserSessionFactory(): UserSessionFactory {
         return userSessionFactory
