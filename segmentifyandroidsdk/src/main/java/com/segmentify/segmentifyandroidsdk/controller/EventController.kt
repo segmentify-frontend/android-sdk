@@ -10,6 +10,7 @@ import com.segmentify.segmentifyandroidsdk.model.faceted.SearchFacetedPageModel
 import com.segmentify.segmentifyandroidsdk.model.faceted.SearchFacetedResponseModel
 import com.segmentify.segmentifyandroidsdk.network.ConnectionManager
 import com.segmentify.segmentifyandroidsdk.network.NetworkCallback
+import com.segmentify.segmentifyandroidsdk.network.apiKeyOrLog
 import com.segmentify.segmentifyandroidsdk.utils.CdpUserProfileStore
 import com.segmentify.segmentifyandroidsdk.utils.Constant
 import com.segmentify.segmentifyandroidsdk.utils.SegmentifyCallback
@@ -24,7 +25,8 @@ internal object EventController {
     fun sendPageView(pageModel : PageModel,segmentifyCallback: SegmentifyCallback<ArrayList<RecommendationModel>>){
         if(!pageModel.userId.isNullOrEmpty() && !pageModel.sessionId.isNullOrEmpty()){
 
-            ConnectionManager.getEventFactory().sendPageView(pageModel, ConnectionManager.apiKeyOrLog() ?: return)
+            val apiKey = apiKeyOrLog() ?: return segmentifyCallback.onError(ConnectionManager.NOT_CONFIGURED)
+            ConnectionManager.getEventFactory().sendPageView(pageModel, apiKey)
                     .enqueue(object : NetworkCallback<EventResponseModel>(){
                         override fun onSuccess(response: EventResponseModel) {
                             segmentifyCallback.onDataLoaded(reformatResponse(response))
@@ -41,7 +43,8 @@ internal object EventController {
 
     fun sendSearchView(pageModel: SearchPageModel, segmentifyCallback: SegmentifyCallback<SearchResponseModel>){
         if(!pageModel.userId.isNullOrEmpty() && !pageModel.sessionId.isNullOrEmpty()){
-            ConnectionManager.getEventFactory().sendSearchView(pageModel, ConnectionManager.apiKeyOrLog() ?: return)
+            val apiKey = apiKeyOrLog() ?: return segmentifyCallback.onError(ConnectionManager.NOT_CONFIGURED)
+            ConnectionManager.getEventFactory().sendSearchView(pageModel, apiKey)
                     .enqueue(object : NetworkCallback<SearchEventResponseModel>(){
                         override fun onSuccess(response: SearchEventResponseModel) {
                             segmentifyCallback.onDataLoaded(reformatSearchResponse(response))
@@ -70,8 +73,9 @@ internal object EventController {
 
     fun sendFacetedSearchView(pageModel: SearchFacetedPageModel, segmentifyCallback: SegmentifyCallback<SearchFacetedResponseModel>){
         if (!pageModel.userId.isNullOrEmpty() && !pageModel.sessionId.isNullOrEmpty()) {
+            val apiKey = apiKeyOrLog() ?: return segmentifyCallback.onError(ConnectionManager.NOT_CONFIGURED)
             ConnectionManager.getEventFactory()
-                .sendFacetedSearchView(pageModel, ConnectionManager.apiKeyOrLog() ?: return)
+                .sendFacetedSearchView(pageModel, apiKey)
                 .enqueue(object : NetworkCallback<SearchFacetedEventResponseModel>() {
                     override fun onSuccess(response: SearchFacetedEventResponseModel) {
                         segmentifyCallback.onDataLoaded(reformatSearchFacetedResponse(response))
@@ -97,7 +101,8 @@ internal object EventController {
         if(!customEventModel.userId.isNullOrEmpty() && !customEventModel.sessionId.isNullOrEmpty()){
 
 
-            ConnectionManager.getEventFactory().sendCustomEvent(customEventModel, ConnectionManager.apiKeyOrLog() ?: return)
+            val apiKey = apiKeyOrLog() ?: return segmentifyCallback.onError(ConnectionManager.NOT_CONFIGURED)
+            ConnectionManager.getEventFactory().sendCustomEvent(customEventModel, apiKey)
                     .enqueue(object : NetworkCallback<EventResponseModel>() {
                         override fun onSuccess(response: EventResponseModel) {
                             segmentifyCallback.onDataLoaded(reformatResponse(response))
@@ -116,7 +121,8 @@ internal object EventController {
         if(!productModel.userId.isNullOrEmpty() && !productModel.sessionId.isNullOrEmpty()){
 
 
-            ConnectionManager.getEventFactory().sendProductView(productModel, ConnectionManager.apiKeyOrLog() ?: return)
+            val apiKey = apiKeyOrLog() ?: return segmentifyCallback.onError(ConnectionManager.NOT_CONFIGURED)
+            ConnectionManager.getEventFactory().sendProductView(productModel, apiKey)
                     .enqueue(object : NetworkCallback<EventResponseModel>() {
                         override fun onSuccess(response: EventResponseModel) {
                             segmentifyCallback.onDataLoaded(reformatResponse(response))
@@ -133,7 +139,8 @@ internal object EventController {
     fun sendAddOrRemoveBasket(basketModel: BasketModel){
         if(!basketModel.userId.isNullOrEmpty() && !basketModel.sessionId.isNullOrEmpty()){
 
-            ConnectionManager.getEventFactory().sendAddOrRemoveBasket(basketModel, ConnectionManager.apiKeyOrLog() ?: return)
+            val apiKey = apiKeyOrLog() ?: return
+            ConnectionManager.getEventFactory().sendAddOrRemoveBasket(basketModel, apiKey)
                     .enqueue(object : NetworkCallback<Any>(){
                         override fun onSuccess(response: Any) {
                         }
@@ -150,7 +157,8 @@ internal object EventController {
 
         if(!wishlistModel.userId.isNullOrEmpty() && !wishlistModel.sessionId.isNullOrEmpty()){
 
-            ConnectionManager.getEventFactory().sendWishlist(wishlistModel, ConnectionManager.apiKeyOrLog() ?: return)
+            val apiKey = apiKeyOrLog() ?: return
+            ConnectionManager.getEventFactory().sendWishlist(wishlistModel, apiKey)
                     .enqueue(object : NetworkCallback<Any>(){
                         override fun onSuccess(response: Any) {
                         }
@@ -165,7 +173,8 @@ internal object EventController {
 
     fun sendCheckout(checkoutModel: CheckoutModel,segmentifyCallback: SegmentifyCallback<ArrayList<RecommendationModel>>) {
         if(!checkoutModel.userId.isNullOrEmpty() && !checkoutModel.sessionId.isNullOrEmpty()){
-            ConnectionManager.getEventFactory().sendPurchase(checkoutModel, ConnectionManager.apiKeyOrLog() ?: return)
+            val apiKey = apiKeyOrLog() ?: return segmentifyCallback.onError(ConnectionManager.NOT_CONFIGURED)
+            ConnectionManager.getEventFactory().sendPurchase(checkoutModel, apiKey)
                     .enqueue(object : NetworkCallback<EventResponseModel>(){
                         override fun onSuccess(response: EventResponseModel) {
                             segmentifyCallback.onDataLoaded(reformatResponse(response))
@@ -183,7 +192,8 @@ internal object EventController {
     fun sendUserOperation(userModel: UserModel){
         if(!userModel.userId.isNullOrEmpty() && !userModel.sessionId.isNullOrEmpty()){
 
-            ConnectionManager.getEventFactory().sendUserOperation(userModel, ConnectionManager.apiKeyOrLog() ?: return)
+            val apiKey = apiKeyOrLog() ?: return
+            ConnectionManager.getEventFactory().sendUserOperation(userModel, apiKey)
                     .enqueue(object : NetworkCallback<Any>(){
                         override fun onSuccess(response: Any) {
                         }
@@ -198,7 +208,8 @@ internal object EventController {
     fun sendUserTraits(userTraitsEventModel: UserTraitsEventModel) {
         if (!userTraitsEventModel.userId.isNullOrEmpty() && !userTraitsEventModel.sessionId.isNullOrEmpty()) {
 
-            ConnectionManager.getEventFactory().sendUserTraits(userTraitsEventModel, ConnectionManager.apiKeyOrLog() ?: return)
+            val apiKey = apiKeyOrLog() ?: return
+            ConnectionManager.getEventFactory().sendUserTraits(userTraitsEventModel, apiKey)
                     .enqueue(object : NetworkCallback<Any>() {
                         override fun onSuccess(response: Any) {
                         }
@@ -212,7 +223,8 @@ internal object EventController {
     fun sendCdpUserEvent(model: UserTraitsEventModel, identityPayload: CdpEventsPayload? = null) {
         if (!model.userId.isNullOrEmpty() && !model.sessionId.isNullOrEmpty()) {
 
-            ConnectionManager.getEventFactory().sendUserTraits(model, ConnectionManager.apiKeyOrLog() ?: return)
+            val apiKey = apiKeyOrLog() ?: return
+            ConnectionManager.getEventFactory().sendUserTraits(model, apiKey)
                     .enqueue(object : NetworkCallback<Any>() {
                         override fun onSuccess(response: Any) {
                             if (identityPayload != null) {
@@ -236,7 +248,8 @@ internal object EventController {
     fun sendChangeUser(userChangeModel: UserChangeModel,segmentifyCallback : SegmentifyCallback<Boolean>){
         if(!userChangeModel.userId.isNullOrEmpty() && !userChangeModel.sessionId.isNullOrEmpty()){
 
-            ConnectionManager.getEventFactory().sendChangeUser(userChangeModel, ConnectionManager.apiKeyOrLog() ?: return)
+            val apiKey = apiKeyOrLog() ?: return segmentifyCallback.onError(ConnectionManager.NOT_CONFIGURED)
+            ConnectionManager.getEventFactory().sendChangeUser(userChangeModel, apiKey)
                     .enqueue(object : NetworkCallback<Any>(){
                         override fun onSuccess(response: Any) {
                             segmentifyCallback.onDataLoaded(true)
@@ -257,7 +270,8 @@ internal object EventController {
         }
 
         if(!interactionModel.userId.isNullOrEmpty() && !interactionModel.sessionId.isNullOrEmpty()){
-            ConnectionManager.getEventFactory().sendInteractionEvent(interactionModel, ConnectionManager.apiKeyOrLog() ?: return)
+            val apiKey = apiKeyOrLog() ?: return
+            ConnectionManager.getEventFactory().sendInteractionEvent(interactionModel, apiKey)
                     .enqueue(object : NetworkCallback<Any>(){
                         override fun onSuccess(response: Any) {
                             if (SegmentifyManager.clientPreferences?.isLogVisible() == true) {
@@ -275,7 +289,8 @@ internal object EventController {
 
     fun sendBannerOperations(bannerOperationOperationsModel: BannerOperationsModel){
         if(!bannerOperationOperationsModel.userId.isNullOrEmpty() && !bannerOperationOperationsModel.sessionId.isNullOrEmpty()){
-            ConnectionManager.getEventFactory().sendBannerOperations(bannerOperationOperationsModel, ConnectionManager.apiKeyOrLog() ?: return)
+            val apiKey = apiKeyOrLog() ?: return
+            ConnectionManager.getEventFactory().sendBannerOperations(bannerOperationOperationsModel, apiKey)
                     .enqueue(object : NetworkCallback<Any>(){
                         override fun onSuccess(response: Any) {
                         }
@@ -290,7 +305,8 @@ internal object EventController {
 
     fun sendBannerGroupView(bannerGroupViewModel: BannerGroupViewModel){
         if(!bannerGroupViewModel.userId.isNullOrEmpty() && !bannerGroupViewModel.sessionId.isNullOrEmpty()){
-            ConnectionManager.getEventFactory().sendBannerGroupView(bannerGroupViewModel, ConnectionManager.apiKeyOrLog() ?: return)
+            val apiKey = apiKeyOrLog() ?: return
+            ConnectionManager.getEventFactory().sendBannerGroupView(bannerGroupViewModel, apiKey)
                     .enqueue(object : NetworkCallback<Any>(){
                         override fun onSuccess(response: Any) {
                             try {
@@ -320,7 +336,8 @@ internal object EventController {
 
     fun sendInternalBannerGroup(bannerGroupViewModel: BannerGroupViewModel){
         if(!bannerGroupViewModel.userId.isNullOrEmpty() && !bannerGroupViewModel.sessionId.isNullOrEmpty()){
-            ConnectionManager.getEventFactory().sendInternalBannerGroup(bannerGroupViewModel, ConnectionManager.apiKeyOrLog() ?: return)
+            val apiKey = apiKeyOrLog() ?: return
+            ConnectionManager.getEventFactory().sendInternalBannerGroup(bannerGroupViewModel, apiKey)
                     .enqueue(object : NetworkCallback<Any>(){
                         override fun onSuccess(response: Any) {
                         }

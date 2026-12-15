@@ -4,6 +4,7 @@ import com.google.gson.Gson
 import com.segmentify.segmentifyandroidsdk.SegmentifyManager
 import com.segmentify.segmentifyandroidsdk.model.NotificationModel
 import com.segmentify.segmentifyandroidsdk.network.ConnectionManager
+import com.segmentify.segmentifyandroidsdk.network.apiKeyOrLog
 import com.segmentify.segmentifyandroidsdk.network.NetworkCallback
 import com.segmentify.segmentifyandroidsdk.utils.ClientPreferences
 import com.segmentify.segmentifyandroidsdk.utils.PushResultCallback
@@ -17,7 +18,7 @@ internal object PushController {
     var clientPreferences: ClientPreferences? = null
 
     fun sendNotification(notificationModel: NotificationModel, callback: PushResultCallback? = null) {
-        val apiKey = ConnectionManager.apiKeyOrLog() ?: run {
+        val apiKey = apiKeyOrLog() ?: run {
             callback?.onError(ConnectionManager.NOT_CONFIGURED)
             return
         }
@@ -49,7 +50,7 @@ internal object PushController {
     }
 
     fun sendNotificationInteraction(notificationModel: NotificationModel) {
-        val apiKey = ConnectionManager.apiKeyOrLog() ?: return
+        val apiKey = apiKeyOrLog() ?: return
 
         try {
             if (SegmentifyManager.clientPreferences?.isLogVisible() == true) {

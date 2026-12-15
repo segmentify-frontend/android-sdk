@@ -41,6 +41,12 @@ android {
     kotlinOptions {
         jvmTarget = '11'
     }
+
+    testOptions {
+        // android.util.Log and other framework stubs return defaults in JVM unit tests,
+        // so the SDK's error paths (which log) can be tested without Robolectric.
+        unitTests.returnDefaultValues = true
+    }
 }
 
 dependencies {
