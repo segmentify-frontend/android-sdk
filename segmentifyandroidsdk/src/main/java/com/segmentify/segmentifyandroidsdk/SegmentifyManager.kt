@@ -60,16 +60,15 @@ object SegmentifyManager {
         clientPreferences?.setUserId(userId)
     }
 
-    @JvmOverloads
-    fun setConfig(apiKey: String?, dataCenterUrl: String?, subDomain: String?, authHeader: String? = null) {
-        if ((authHeader.isNullOrBlank() && apiKey.isNullOrBlank()) || dataCenterUrl.isNullOrBlank() || subDomain.isNullOrBlank()) {
-            SegmentifyLogger.printErrorLog("Api is not initialized, you must provide authHeader or apiKey, dataCenterUrl and subDomain")
+    // String? so a Java caller passing null gets a log instead of a NullPointerException.
+    fun setConfig(apiKey: String?, dataCenterUrl: String?, subDomain: String?) {
+        if (apiKey.isNullOrBlank() || dataCenterUrl.isNullOrBlank() || subDomain.isNullOrBlank()) {
+            SegmentifyLogger.printErrorLog("Api is not initialized, you must provide apiKey, dataCenterUrl and subDomain")
             return
         }
         this.configModel.apiKey = apiKey
         this.configModel.dataCenterUrl = dataCenterUrl
         this.configModel.subDomain = subDomain
-        this.configModel.authHeader = authHeader
         this.configModel.os = "ANDROID"
         this.configModel.device = "ANDROID"
         setBaseApiUrl()
@@ -86,11 +85,11 @@ object SegmentifyManager {
         HttpLogging.update()
     }
 
-    @JvmOverloads
-    fun config(context: Context, appKey: String?, dataCenterUrl: String?, subDomain: String?, authHeader: String? = null) {
+    // String? so a Java caller passing null gets a log instead of a NullPointerException.
+    fun config(context: Context, appKey: String?, dataCenterUrl: String?, subDomain: String?) {
 
-        if ((authHeader.isNullOrBlank() && appKey.isNullOrBlank()) || dataCenterUrl.isNullOrBlank() || subDomain.isNullOrBlank()) {
-            SegmentifyLogger.printErrorLog("Api is not initialized, you must provide authHeader or apiKey, dataCenterUrl and subDomain")
+        if (appKey.isNullOrBlank() || dataCenterUrl.isNullOrBlank() || subDomain.isNullOrBlank()) {
+            SegmentifyLogger.printErrorLog("Api is not initialized, you must provide apiKey, dataCenterUrl and subDomain")
             return
         }
 
@@ -99,7 +98,6 @@ object SegmentifyManager {
         this.configModel.apiKey = appKey
         this.configModel.dataCenterUrl = dataCenterUrl
         this.configModel.subDomain = subDomain
-        this.configModel.authHeader = authHeader
         this.configModel.os = "ANDROID"
         this.configModel.device = "ANDROID"
         setBaseApiUrl()

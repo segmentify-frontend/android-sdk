@@ -8,6 +8,7 @@ import com.segmentify.segmentifyandroidsdk.network.Factories.PushFactory
 import com.segmentify.segmentifyandroidsdk.network.Factories.UserSessionFactory
 import com.google.gson.Gson
 import com.google.gson.GsonBuilder
+import com.segmentify.segmentifyandroidsdk.utils.SegmentifyLogger
 import okhttp3.OkHttpClient
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
@@ -30,12 +31,10 @@ object ConnectionManager {
 
         val httpClient = OkHttpClient.Builder()
 
-        // Add logging interceptor before the auth interceptor so that
-        // the Authorization header is not captured in logs.
         httpClient.addInterceptor(HttpLogging.interceptor)
 
-        // Common headers + auth: Authorization header (authHeader as is) if set, otherwise apiKey query param
-        httpClient.addInterceptor(AuthInterceptor { SegmentifyManager.configModel })
+        // Common headers, as on master. The apiKey is a query parameter of each call (EventFactory, PushFactory).
+        httpClient.addInterceptor(CommonHeadersInterceptor)
         httpClient.connectTimeout(timeoutInterval.toLong(), TimeUnit.SECONDS)
         httpClient.readTimeout(timeoutInterval.toLong(), TimeUnit.SECONDS)
 
@@ -66,6 +65,8 @@ object ConnectionManager {
             pushFactory = pushService.create(PushFactory::class.java)
         }
     }
+
+    internal const val NOT_CONFIGURED = "Request not sent: SegmentifyManager.config must be called with an apiKey first"
 
     fun getUserSessionFactory(): UserSessionFactory {
         return userSessionFactory
