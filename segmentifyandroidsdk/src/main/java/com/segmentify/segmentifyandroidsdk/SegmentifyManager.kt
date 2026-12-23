@@ -190,6 +190,7 @@ object SegmentifyManager {
             return
         }
         bannerGroupViewModel.eventName = Constant.internalBannerGroupEventName
+        bannerGroupViewModel.eventId = UUID.randomUUID().toString()
 
         EventController.sendInternalBannerGroup(bannerGroupViewModel)
     }
