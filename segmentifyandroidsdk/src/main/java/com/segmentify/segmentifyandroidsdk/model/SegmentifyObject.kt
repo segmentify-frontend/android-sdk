@@ -3,6 +3,7 @@ package com.segmentify.segmentifyandroidsdk.model
 import com.google.gson.annotations.SerializedName
 import com.segmentify.segmentifyandroidsdk.BuildConfig
 import com.segmentify.segmentifyandroidsdk.SegmentifyManager
+import java.util.UUID
 
 open class SegmentifyObject{
     var userId : String? = SegmentifyManager.clientPreferences?.getUserId()
@@ -24,4 +25,5 @@ open class SegmentifyObject{
     var sdkVersion : String? = BuildConfig.SDK_VERSION
     var testMode:Boolean? = false
     var region : String? = ""
+    public var eventId : String? = UUID.randomUUID().toString()
 }
