@@ -189,10 +189,13 @@ object SegmentifyManager {
             SegmentifyLogger.printErrorLog("you must fill type before accessing InternalBannerGroupEvent method")
             return
         }
+        EventController.sendInternalBannerGroup(toInternalBannerGroupEvent(bannerGroupViewModel))
+    }
+
+    internal fun toInternalBannerGroupEvent(bannerGroupViewModel: BannerGroupViewModel): BannerGroupViewModel {
         bannerGroupViewModel.eventName = Constant.internalBannerGroupEventName
         bannerGroupViewModel.eventId = UUID.randomUUID().toString()
-
-        EventController.sendInternalBannerGroup(bannerGroupViewModel)
+        return bannerGroupViewModel
     }
 
     fun sendCustomEvent(customEventModel: CustomEventModel, segmentifyCallback: SegmentifyCallback<ArrayList<RecommendationModel>>) {

@@ -48,8 +48,9 @@ class EventIdSerializationTest {
         val model = BannerGroupViewModel()
         val bannerGroupViewEventId = model.eventId
 
-        SegmentifyManager.sendInternalBannerGroupEvent(model)
+        SegmentifyManager.toInternalBannerGroupEvent(model)
 
+        assertEquals("INTERNAL_BANNER_GROUP", model.eventName)
         assertNotEquals(bannerGroupViewEventId, model.eventId)
         assertTrue(uuidPattern.matches(model.eventId!!))
     }
