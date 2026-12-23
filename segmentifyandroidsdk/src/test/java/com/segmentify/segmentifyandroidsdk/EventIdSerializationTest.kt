@@ -3,6 +3,7 @@ package com.segmentify.segmentifyandroidsdk
 import com.google.gson.Gson
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
+import com.segmentify.segmentifyandroidsdk.model.BannerGroupViewModel
 import com.segmentify.segmentifyandroidsdk.model.CheckoutModel
 import com.segmentify.segmentifyandroidsdk.model.PageModel
 import org.junit.Assert.assertEquals
@@ -40,5 +41,16 @@ class EventIdSerializationTest {
         val model = CheckoutModel().apply { checkoutStep = "PURCHASE" }
 
         assertEquals(toJson(model).get("eventId").asString, toJson(model).get("eventId").asString)
+    }
+
+    @Test
+    fun internalBannerGroupEventGetsItsOwnEventId() {
+        val model = BannerGroupViewModel()
+        val bannerGroupViewEventId = model.eventId
+
+        SegmentifyManager.sendInternalBannerGroupEvent(model)
+
+        assertNotEquals(bannerGroupViewEventId, model.eventId)
+        assertTrue(uuidPattern.matches(model.eventId!!))
     }
 }
