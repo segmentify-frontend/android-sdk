@@ -1,6 +1,7 @@
 package com.segmentify.segmentifyandroidsdk.utils
 
 import android.util.Log
+import com.segmentify.segmentifyandroidsdk.SegmentifyManager
 
 class SegmentifyLogger {
     companion object {
@@ -12,6 +13,13 @@ class SegmentifyLogger {
 
         fun printSuccessLog(message:String){
             Log.d(Constant.segmentfySuccessLog, LogSanitizer.sanitize(message))
+        }
+
+        /** Printed only while SegmentifyManager.logStatus is on; [message] is not built otherwise. */
+        internal fun printWhenLogVisible(message: () -> String) {
+            if (SegmentifyManager.clientPreferences?.isLogVisible() == true) {
+                printSuccessLog(message())
+            }
         }
     }
 }
