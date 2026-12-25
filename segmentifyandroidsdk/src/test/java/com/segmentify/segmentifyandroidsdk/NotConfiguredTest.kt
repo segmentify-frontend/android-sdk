@@ -1,36 +1,47 @@
 package com.segmentify.segmentifyandroidsdk
 
-import com.segmentify.segmentifyandroidsdk.controller.EventController
-import com.segmentify.segmentifyandroidsdk.controller.PushController
 import com.segmentify.segmentifyandroidsdk.model.ConfigModel
 import com.segmentify.segmentifyandroidsdk.model.NotificationModel
+import com.segmentify.segmentifyandroidsdk.model.NotificationType
 import com.segmentify.segmentifyandroidsdk.model.PageModel
 import com.segmentify.segmentifyandroidsdk.model.RecommendationModel
 import com.segmentify.segmentifyandroidsdk.network.ConnectionManager
 import com.segmentify.segmentifyandroidsdk.utils.PushResultCallback
 import com.segmentify.segmentifyandroidsdk.utils.SegmentifyCallback
+import com.segmentify.segmentifyandroidsdk.utils.SegmentifyException
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Before
 import org.junit.Test
 
 /**
- * CON-6548 review: without an apiKey a request is not sent and the host's callback
- * gets onError(NOT_CONFIGURED), for events as for the push subscription. The key is
- * checked before ConnectionManager is touched, so this runs without config().
+ * CON-6548 review: before config() a request is not sent and the app's callback
+ * hears NOT_CONFIGURED, for events as for the push subscription.
  */
 class NotConfiguredTest {
+    private val configModel = SegmentifyManager.configModel
+    private val clientPreferences = SegmentifyManager.clientPreferences
+
+    @Before
+    fun forgetConfig() {
+        SegmentifyManager.configModel = ConfigModel()
+        SegmentifyManager.clientPreferences = null
+    }
 
     @After
     fun reset() {
-        SegmentifyManager.configModel = ConfigModel()
+        SegmentifyManager.configModel = configModel
+        SegmentifyManager.clientPreferences = clientPreferences
     }
 
-    @Test
-    fun eventWithoutApiKeyReportsOnError() {
-        val errors = mutableListOf<String>()
-        val page = PageModel().apply { userId = "user-1"; sessionId = "session-1" }
+    private fun page() = PageModel().apply { category = "Home Page"; userId = "user-1"; sessionId = "session-1" }
 
-        EventController.sendPageView(page, object : SegmentifyCallback<ArrayList<RecommendationModel>> {
+    /** A callback written against the earlier unifonic builds: it hears the reason as text. */
+    @Test
+    fun aCallbackWithTheTextOnErrorHearsTheReason() {
+        val errors = mutableListOf<String>()
+
+        SegmentifyManager.sendPageView(page(), object : SegmentifyCallback<ArrayList<RecommendationModel>> {
             override fun onDataLoaded(data: ArrayList<RecommendationModel>) = throw AssertionError("not sent")
             override fun onError(message: String) { errors.add(message) }
         })
@@ -39,32 +50,30 @@ class NotConfiguredTest {
     }
 
     @Test
-    fun blankApiKeyCountsAsMissing() {
-        SegmentifyManager.configModel.apiKey = "  "
-        val errors = mutableListOf<String>()
-        val page = PageModel().apply { userId = "user-1"; sessionId = "session-1" }
+    fun aCallbackWithTheExceptionOnErrorHearsTheSameReasonOnce() {
+        val errors = mutableListOf<String?>()
 
-        EventController.sendPageView(page, object : SegmentifyCallback<ArrayList<RecommendationModel>> {
+        SegmentifyManager.sendPageView(page(), object : SegmentifyCallback<ArrayList<RecommendationModel>> {
             override fun onDataLoaded(data: ArrayList<RecommendationModel>) = throw AssertionError("not sent")
-            override fun onError(message: String) { errors.add(message) }
+            override fun onError(error: SegmentifyException) { errors.add(error.message) }
         })
 
         assertEquals(listOf(ConnectionManager.NOT_CONFIGURED), errors)
     }
 
     @Test
-    fun existingCallbacksWithoutOnErrorStillCompile() {
-        // A callback written before onError existed only overrides onDataLoaded.
-        val page = PageModel().apply { userId = "user-1"; sessionId = "session-1" }
-        EventController.sendPageView(page, object : SegmentifyCallback<ArrayList<RecommendationModel>> {
+    fun aCallbackWithoutOnErrorStillWorks() {
+        SegmentifyManager.sendPageView(page(), object : SegmentifyCallback<ArrayList<RecommendationModel>> {
             override fun onDataLoaded(data: ArrayList<RecommendationModel>) = throw AssertionError("not sent")
         })
     }
 
     @Test
-    fun pushSubscriptionWithoutApiKeyReportsOnError() {
+    fun aPushSubscriptionReportsItToItsCallback() {
         val errors = mutableListOf<String>()
-        PushController.sendNotification(NotificationModel(), object : PushResultCallback {
+        val subscription = NotificationModel().apply { type = NotificationType.PERMISSION_INFO; deviceToken = "token-1" }
+
+        SegmentifyManager.sendNotification(subscription, object : PushResultCallback {
             override fun onSuccess() = throw AssertionError("not sent")
             override fun onError(message: String) { errors.add(message) }
         })

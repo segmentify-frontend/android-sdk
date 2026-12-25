@@ -47,3 +47,5 @@ keystores/
 
 # vim temp files
 *.swp
+.DS_Store
+__pycache__/

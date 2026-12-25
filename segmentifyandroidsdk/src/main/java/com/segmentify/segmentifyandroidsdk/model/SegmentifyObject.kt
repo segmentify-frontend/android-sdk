@@ -5,6 +5,9 @@ import com.segmentify.segmentifyandroidsdk.BuildConfig
 import com.segmentify.segmentifyandroidsdk.SegmentifyManager
 
 open class SegmentifyObject{
+    // The ids are looked up when they are read, not when the model is created,
+    // so a model made before SegmentifyManager.setUserId is sent for that user.
+    // An id the app sets on the model stays.
     var userId : String? = null
         get() = field ?: SegmentifyManager.clientPreferences?.getUserId()
         set(value) { field = value }
@@ -15,8 +18,9 @@ open class SegmentifyObject{
 
     /**
      * Copies userId and sessionId into their backing fields so that Gson
-     * (which reads fields, not getters) includes them. Called automatically
-     * for request bodies by SegmentifyObjectAdapterFactory.
+     * (which reads fields, not getters) includes them. For an app that writes
+     * a model as JSON itself: the SDK reads the ids into each event it sends
+     * (EventSnapshot) and leaves the model as it is.
      */
     fun resolveIds() {
         // The getters fall back to preferences; assigning their values stores them in the fields.

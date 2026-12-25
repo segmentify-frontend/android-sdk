@@ -1,9 +1,12 @@
 package com.segmentify.segmentifyandroidsdk;
 
-import android.content.ContextWrapper;
-
 import org.junit.After;
+import org.junit.Before;
 import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
+import org.robolectric.annotation.Config;
 
 import static org.junit.Assert.assertNull;
 
@@ -12,8 +15,12 @@ import static org.junit.Assert.assertNull;
  * null gets the "Api is not initialized" log instead of a NullPointerException,
  * and nothing is stored. Written in Java so the calls compile the way a Java app's do.
  */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 34)
 public class JavaNullConfigTest {
 
+    // Before as well: the SDK is one object, and an earlier test may have left its configuration.
+    @Before
     @After
     public void reset() {
         SegmentifyManager.INSTANCE.setConfigModel(new com.segmentify.segmentifyandroidsdk.model.ConfigModel());
@@ -21,8 +28,8 @@ public class JavaNullConfigTest {
 
     @Test
     public void configWithNullValuesDoesNotThrow() {
-        SegmentifyManager.INSTANCE.config(new ContextWrapper(null), null, null, null);
-        SegmentifyManager.INSTANCE.config(new ContextWrapper(null), null, "https://example.test", "example.test");
+        SegmentifyManager.INSTANCE.config(RuntimeEnvironment.getApplication(), null, null, null);
+        SegmentifyManager.INSTANCE.config(RuntimeEnvironment.getApplication(), null, "https://example.test", "example.test");
 
         assertNull(SegmentifyManager.INSTANCE.getConfigModel().getApiKey());
     }
