@@ -1,6 +1,7 @@
 package com.segmentify.segmentifyandroidsdk;
 
 import org.junit.After;
+import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
@@ -18,6 +19,8 @@ import static org.junit.Assert.assertNull;
 @Config(sdk = 34)
 public class JavaNullConfigTest {
 
+    // Before as well: the SDK is one object, and an earlier test may have left its configuration.
+    @Before
     @After
     public void reset() {
         SegmentifyManager.INSTANCE.setConfigModel(new com.segmentify.segmentifyandroidsdk.model.ConfigModel());

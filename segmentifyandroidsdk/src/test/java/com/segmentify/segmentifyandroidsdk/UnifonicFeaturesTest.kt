@@ -5,6 +5,7 @@ import com.google.gson.Gson
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import com.segmentify.segmentifyandroidsdk.controller.EventSnapshot
+import com.segmentify.segmentifyandroidsdk.model.ConfigModel
 import com.segmentify.segmentifyandroidsdk.model.NotificationModel
 import com.segmentify.segmentifyandroidsdk.model.NotificationType
 import com.segmentify.segmentifyandroidsdk.model.PageModel
@@ -50,6 +51,7 @@ class UnifonicFeaturesTest {
     private val pushes = CopyOnWriteArrayList<JsonObject>()
     private val pushAnswers = CopyOnWriteArrayList<MockResponse>()
     private val retryDelays = NetworkCallback.retryDelaysMillis
+    private val configModel = SegmentifyManager.configModel
 
     /** Holds the key request's answer back until the test lets it go. */
     private var keyAnswer = CountDownLatch(0)
@@ -57,6 +59,7 @@ class UnifonicFeaturesTest {
     @Before
     fun start() {
         NetworkCallback.retryDelaysMillis = retryDelays.map { 1L }
+        SegmentifyManager.configModel = ConfigModel()
         server.dispatcher = object : Dispatcher() {
             override fun dispatch(request: RecordedRequest): MockResponse {
                 val path = request.path ?: ""
@@ -81,6 +84,7 @@ class UnifonicFeaturesTest {
         keyAnswer.countDown()
         NetworkCallback.retryDelaysMillis = retryDelays
         SegmentifyManager.clientPreferences?.clearIdentity()
+        SegmentifyManager.configModel = configModel
         server.shutdown()
     }
 
